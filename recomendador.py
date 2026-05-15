@@ -21,7 +21,8 @@ def cargar_campeones():
             'movespeed': info['stats']['movespeed'],
             'mana': info['stats']['mp'],
             'rango': info['stats']['attackrange'],
-            'recurso': info['partype']
+            'recurso': info['partype'],
+            'id': info['id']
         }
         campeones.append(campeon)
     
