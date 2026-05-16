@@ -1,140 +1,219 @@
 import streamlit as st
-from recomendador import cargar_campeones, recomendar_con_puntaje
-
+from recomendador import cargar_campeones, recomendar_con_puntaje, recomendar_por_dos_roles, recomendar_por_perfil
 st.set_page_config(page_title="LoL Recomendador", page_icon="⚔️", layout="wide")
 
 st.title("⚔️ Recomendador de Campeones — League of Legends")
-st.markdown("Encuentra tu campeón ideal según tu rol, estilo de juego y nivel de experiencia.")
+st.markdown("Encuentra tu campeón ideal según tu rol y estilo de juego.")
 
 campeones = cargar_campeones()
 
+roles_disponibles = ["Mage", "Fighter", "Assassin", "Tank", "Support", "Marksman"]
+# ─────────────────────────────────────────────
+# SECCIÓN 1 — Recomendación por perfil de jugador
+# ─────────────────────────────────────────────
 st.markdown("---")
-col1, col2, col3 = st.columns(3)
+st.subheader("🎯 ¿Qué campeón se adapta a ti?")
 
-with col1:
-    rol = st.selectbox(
-        "¿Cuál es tu rol?",
-        ["Mage", "Fighter", "Assassin", "Tank", "Support", "Marksman"]
-    )
+roles_disponibles = ["Mage", "Fighter", "Assassin", "Tank", "Support", "Marksman"]
 
-with col2:
-    estilo = st.selectbox(
-        "¿Cuál es tu estilo?",
-        ["tanque", "daño físico", "mago", "movilidad"]
-    )
-
-with col3:
-    dificultad_max = st.slider(
-        "Dificultad máxima",
-        min_value=1,
-        max_value=10,
-        value=10,
-        help="Filtra campeones según qué tan difíciles son de jugar"
-    )
-
-st.markdown("---")
-
-if st.button("🔍 Recomendar campeones", use_container_width=True):
-    resultados = recomendar_con_puntaje(rol, estilo, dificultad_max, campeones)
-    
-    if resultados:
-        st.success(f"Top {len(resultados)} campeones recomendados para ti:")
-        
-        for i, campeon in enumerate(resultados):
-            with st.expander(f"#{i+1} — {campeon['nombre']} | {campeon['titulo']}", expanded=i==0):
-                imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{campeon['id']}.png"
-                st.image(imagen_url, width=80)
-                col1, col2, col3, col4 = st.columns(4)
-                col1.metric("HP", campeon['hp'])
-                col2.metric("Ataque", campeon['ataque'])
-                col3.metric("Dificultad", f"{campeon['dificultad']}/10")
-                col4.metric("Recurso", campeon['recurso'])
-                
-                st.markdown("**Estadísticas de rol:**")
-                col5, col6, col7 = st.columns(3)
-                col5.metric("Magia", f"{campeon['magia']}/10")
-                col6.metric("Defensa", f"{campeon['defensa_info']}/10")
-                col7.metric("Ataque", f"{campeon['ataque_info']}/10")
-                
-                st.progress(
-                    min(campeon['puntaje'] / max(r['puntaje'] for r in resultados), 1.0),
-                    text=f"Compatibilidad: {campeon['puntaje']} pts"
-                )
-                st.caption(f"Roles: {', '.join(campeon['tags'])}")
-    else:
-        st.warning("No encontré campeones con esa combinación. Intenta subir la dificultad máxima o cambiar el estilo.")
-
-st.markdown("---")
-st.subheader("⚔️ Comparar dos campeones")
-
-nombres = [c['nombre'] for c in campeones]
 col1, col2 = st.columns(2)
 
 with col1:
-    campeon1_nombre = st.selectbox("Campeón 1", nombres, key="c1")
+    rol_principal = st.selectbox(
+        "¿Qué tipo de campeón juegas?",
+        roles_disponibles,
+        key="rol_principal"
+    )
+
 with col2:
-    campeon2_nombre = st.selectbox("Campeón 2", nombres, key="c2")
+    estilo_juego = st.selectbox(
+        "¿Cómo los juegas?",
+        roles_disponibles,
+        key="estilo_juego"
+    )
 
-if st.button("Comparar", use_container_width=True):
-    c1 = next(c for c in campeones if c['nombre'] == campeon1_nombre)
-    c2 = next(c for c in campeones if c['nombre'] == campeon2_nombre)
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown(f"### {c1['nombre']}")
-        imagen_url1 = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{c1['id']}.png"
-        st.image(imagen_url1, width=80)
-        st.metric("HP", c1['hp'], delta=round(c1['hp'] - c2['hp'], 1))
-        st.metric("Ataque", c1['ataque'], delta=round(c1['ataque'] - c2['ataque'], 1))
-        st.metric("Armor", c1['armor'], delta=round(c1['armor'] - c2['armor'], 1))
-        st.metric("Dificultad", f"{c1['dificultad']}/10")
-    
-    with col2:
-        st.markdown(f"### {c2['nombre']}")
-        imagen_url2 = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{c2['id']}.png"
-        st.image(imagen_url2, width=80)
-        st.metric("HP", c2['hp'], delta=round(c2['hp'] - c1['hp'], 1))
-        st.metric("Ataque", c2['ataque'], delta=round(c2['ataque'] - c1['ataque'], 1))
-        st.metric("Armor", c2['armor'], delta=round(c2['armor'] - c1['armor'], 1))
-        st.metric("Dificultad", f"{c2['dificultad']}/10")
+if st.button("🔍 Encontrar mis campeones", use_container_width=True):
+    if rol_principal == estilo_juego:
+        st.warning("Elige un estilo de juego diferente a tu rol principal para obtener recomendaciones más interesantes.")
+    else:
+        resultado, aviso = recomendar_por_perfil(rol_principal, estilo_juego, campeones)
+
+        if resultado is None:
+            st.error(f"No encontré campeones con el rol {rol_principal}.")
+        else:
+            if aviso:
+                st.warning(f"Solo encontré {resultado['total']} campeones que sean {rol_principal}. Los grupos pueden ser más pequeños de lo normal.")
+
+            st.success(f"Encontré {resultado['total']} campeones {rol_principal} ordenados por su estilo {estilo_juego}.")
+
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                st.markdown(f"### ✨ Más {estilo_juego}")
+                st.caption(f"Mayor puntuación de {estilo_juego}")
+                for c in resultado['top']:
+                    with st.expander(c['nombre']):
+                        imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{c['id']}.png"
+                        st.image(imagen_url, width=60)
+                        st.write(f"**Roles:** {', '.join(c['tags'])}")
+                        st.metric("Puntuación", f"{c[resultado['stat_estilo']]}/10")
+                        st.write(f"**Dificultad:** {c['dificultad']}/10")
+
+            with col2:
+                st.markdown(f"### ⚖️ Equilibrados")
+                st.caption(f"Balance entre {rol_principal} y {estilo_juego}")
+                for c in resultado['medio']:
+                    with st.expander(c['nombre']):
+                        imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{c['id']}.png"
+                        st.image(imagen_url, width=60)
+                        st.write(f"**Roles:** {', '.join(c['tags'])}")
+                        st.metric("Puntuación", f"{c[resultado['stat_estilo']]}/10")
+                        st.write(f"**Dificultad:** {c['dificultad']}/10")
+
+            with col3:
+                st.markdown(f"### 🛡️ Más {rol_principal}")
+                st.caption(f"Menor puntuación de {estilo_juego}, más puro como {rol_principal}")
+                for c in resultado['bottom']:
+                    with st.expander(c['nombre']):
+                        imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{c['id']}.png"
+                        st.image(imagen_url, width=60)
+                        st.write(f"**Roles:** {', '.join(c['tags'])}")
+                        st.metric("Puntuación", f"{c[resultado['stat_estilo']]}/10")
+                        st.write(f"**Dificultad:** {c['dificultad']}/10")
+# ─────────────────────────────────────────────
+# SECCIÓN 2 — Búsqueda por combinación de roles
+# ─────────────────────────────────────────────
+st.markdown("---")
+st.subheader("⚔️ ¿Qué campeones son dos roles a la vez?")
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    rol1 = st.selectbox("Primer rol", roles_disponibles, key="rol1")
+with col2:
+    rol2 = st.selectbox("Segundo rol", roles_disponibles, key="rol2")
+with col3:
+    dificultad_combo = st.slider("Dificultad máxima", 1, 10, 10, key="dif_combo")
+
+if st.button("🔍 Buscar combinación", use_container_width=True):
+    if rol1 == rol2:
+        st.warning("Elige dos roles diferentes.")
+    else:
+        resultado = recomendar_por_dos_roles(rol1, rol2, dificultad_combo, campeones)
+
+        if resultado is None:
+            st.error(f"No hay campeones que sean {rol1} y {rol2} a la vez.")
+        else:
+            st.success(f"Se encontraron {len(resultado['todos'])} campeones que son {rol1} y {rol2} a la vez.")
+
+            nombres = [c['nombre'] for c in resultado['todos']]
+            st.write(", ".join(nombres))
+
+            st.markdown("---")
+
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                st.markdown(f"### 🛡️ Más {rol1}")
+                for c in resultado['mas_rol1']:
+                    with st.expander(c['nombre']):
+                        imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{c['id']}.png"
+                        st.image(imagen_url, width=60)
+                        st.write(f"**Roles:** {', '.join(c['tags'])}")
+                        st.write(f"**Dificultad:** {c['dificultad']}/10")
+
+            with col2:
+                st.markdown(f"### ⚖️ Equilibrados")
+                for c in resultado['equilibrados']:
+                    with st.expander(c['nombre']):
+                        imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{c['id']}.png"
+                        st.image(imagen_url, width=60)
+                        st.write(f"**Roles:** {', '.join(c['tags'])}")
+                        st.write(f"**Dificultad:** {c['dificultad']}/10")
+
+            with col3:
+                st.markdown(f"### ✨ Más {rol2}")
+                for c in resultado['mas_rol2']:
+                    with st.expander(c['nombre']):
+                        imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{c['id']}.png"
+                        st.image(imagen_url, width=60)
+                        st.write(f"**Roles:** {', '.join(c['tags'])}")
+                        st.write(f"**Dificultad:** {c['dificultad']}/10")
 
 
+# ─────────────────────────────────────────────
+# SECCIÓN 3 — Buscador individual
+# ─────────────────────────────────────────────
 st.markdown("---")
 st.subheader("🔎 Buscar campeón")
 
-busqueda = st.text_input("Escribe el nombre del campeón")
+busqueda = st.text_input("Escribe el nombre del campeón", key="busqueda")
 
 if busqueda:
-    resultado = next((c for c in campeones if busqueda.lower() in c['nombre'].lower()), None)
-    
-    if resultado:
-        col1, col2 = st.columns([1, 3])
-        with col1:
-            imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{resultado['id']}.png"
-            st.image(imagen_url, width=100)
-        with col2:
-            st.markdown(f"### {resultado['nombre']} — {resultado['titulo']}")
-            st.write(f"**Roles:** {', '.join(resultado['tags'])}")
-            st.write(f"**Recurso:** {resultado['recurso']}")
-            st.write(f"**Dificultad:** {resultado['dificultad']}/10")
-            st.write(f"**HP:** {resultado['hp']} | **Ataque:** {resultado['ataque']} | **Armor:** {resultado['armor']}")
-    else:
-        st.warning("No encontré ese campeón, verifica el nombre.")
+    coincidencias = [c for c in campeones if busqueda.lower() in c['nombre'].lower()]
 
+    if not coincidencias:
+        st.warning("No encontré ese campeón, verifica el nombre.")
+    else:
+        st.markdown(f"**{len(coincidencias)} resultado(s):**")
+        
+        # Mostrar sugerencias como grid de botones con foto
+        cols = st.columns(6)
+        for i, c in enumerate(coincidencias[:12]):
+            with cols[i % 6]:
+                imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{c['id']}.png"
+                st.image(imagen_url, width=60)
+                if st.button(c['nombre'], key=f"btn_{c['id']}"):
+                    st.session_state['campeon_seleccionado'] = c['id']
+
+# Mostrar detalle del campeón seleccionado
+if 'campeon_seleccionado' in st.session_state:
+    seleccionado = next(
+        (c for c in campeones if c['id'] == st.session_state['campeon_seleccionado']),
+        None
+    )
+
+    if seleccionado:
+        st.markdown("---")
+        col1, col2 = st.columns([1, 3])
+
+        with col1:
+            imagen_url = f"https://ddragon.leagueoflegends.com/cdn/14.1.1/img/champion/{seleccionado['id']}.png"
+            st.image(imagen_url, width=120)
+
+        with col2:
+            st.markdown(f"### {seleccionado['nombre']} — {seleccionado['titulo']}")
+            st.write(f"**Roles:** {', '.join(seleccionado['tags'])}")
+            st.write(f"**Recurso:** {seleccionado['recurso']}")
+            st.write(f"**Dificultad:** {seleccionado['dificultad']}/10")
+
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("HP", seleccionado['hp'])
+            c2.metric("Ataque", seleccionado['ataque'])
+            c3.metric("Armor", seleccionado['armor'])
+            c4.metric("Velocidad", seleccionado['velocidad'])
+
+            c5, c6, c7 = st.columns(3)
+            c5.metric("Magia", f"{seleccionado['magia']}/10")
+            c6.metric("Defensa", f"{seleccionado['defensa_info']}/10")
+            c7.metric("Ataque info", f"{seleccionado['ataque_info']}/10")
+
+# ─────────────────────────────────────────────
+# SECCIÓN 4 — Estadísticas generales
+# ─────────────────────────────────────────────
 st.markdown("---")
-st.subheader("📊 Estadísticas generales del dataset")
+st.subheader("📊 Estadísticas generales")
 
 col1, col2, col3 = st.columns(3)
 col1.metric("Total campeones", len(campeones))
 col2.metric("HP promedio", round(sum(c['hp'] for c in campeones) / len(campeones), 1))
 col3.metric("Dificultad promedio", round(sum(c['dificultad'] for c in campeones) / len(campeones), 1))
 
-roles_disponibles = {}
+roles_count = {}
 for c in campeones:
     for tag in c['tags']:
-        roles_disponibles[tag] = roles_disponibles.get(tag, 0) + 1
+        roles_count[tag] = roles_count.get(tag, 0) + 1
 
 st.markdown("**Distribución de campeones por rol:**")
-for rol_nombre, cantidad in sorted(roles_disponibles.items(), key=lambda x: x[1], reverse=True):
+for rol_nombre, cantidad in sorted(roles_count.items(), key=lambda x: x[1], reverse=True):
     st.progress(cantidad / len(campeones), text=f"{rol_nombre}: {cantidad} campeones")
